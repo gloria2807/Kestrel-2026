@@ -1,0 +1,11 @@
+track = "Open Track"
+title = "Kestrel: reliability agent for robot controller CI"
+license = "MIT"
+
+# How judges will run it
+#   python -m kestrel.py serve
+#   # or:
+#   python -m kestrel.py autopilot --profile quick
+# Estimated setup: < 15 min from clean clone (no .venv, no node_modules)
+
+challenges = []
