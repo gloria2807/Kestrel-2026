@@ -136,21 +136,15 @@
       gap: 24px;
     }
 
-    /* === Sections === */
-    section {
-      background: var(--card);
+    /* === Three.js Canvas Container === */
+    #robot-canvas-container {
+      width: 100%;
+      height: 400px;
+      background: var(--bg-subtle);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 24px;
-    }
-
-    section h2 {
-      margin: 0 0 24px;
-      font-size: 1.25rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--muted);
+      margin: 20px 0;
+      position: relative;
     }
 
     /* === Metrics Row === */
@@ -334,6 +328,38 @@
       border: 1px solid var(--border);
     }
 
+    /* === Controls === */
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--fg);
+      font-size: 0.65rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     /* === Responsive === */
     @media (max-width: 640px) {
       .header-right {
@@ -368,6 +394,11 @@
     </header>
 
     <div class="app">
+      <!-- 3D Robot Visualization -->
+      <div id="robot-canvas-container">
+        <canvas id="robot-canvas"></canvas>
+      </div>
+
       <section>
         <div class="metrics-row">
           <div class="metric-card tilt">
@@ -398,6 +429,7 @@
         </div>
       </section>
 
+      <!-- Stage Machine -->
       <section class="stage-machine">
         <h2>Stage Machine</h2>
         <div class="stage-grid">
@@ -409,10 +441,12 @@
         </div>
       </section>
 
+      <!-- Event Stream -->
       <section class="event-stream" id="sse-container">
         <span>Connecting to SSE stream...</span>
       </section>
 
+      <!-- Trap Pack Summary -->
       <section class="trap-pack-summary">
         <h2>Trap Pack Classification</h2>
         <div class="trap-pack-grid">
@@ -433,196 +467,370 @@
           </div>
         </div>
       </section>
-    </section>
-  </header>
 
-  <footer>
-    <p>Kestrel: A Systematic Tune-Up for Robot Controllers</p>
-    <p>Agentware 2026 — Open Track</p>
-  </footer>
+      <!-- Controls -->
+      <div class="controls">
+        <button class="btn" id="start-btn">Start Autopilot</button>
+        <button class="btn" id="kill-btn">Kill Switch</button>
+        <button class="btn" id="reset-btn">Reset Kill</button>
+      </section>
+    </div>
 
-  <script>
-    // ==== Kestrel Live Monitoring Dashboard ====
-    // Connects to FastAPI SSE + REST endpoints
-    // Shows live metrics, stage machine, events, Trap Pack summary
+    <footer>
+      <p>Kestrel: A Systematic Tune-Up for Robot Controllers</p>
+      <p>Agentware 2026 — Open Track</p>
+    </footer>
 
-    const apiBase = '/';
+    <script>
+      // ==== Kestrel 3D Dashboard with React-like Robustness ====
+      // Connects to FastAPI SSE + REST endpoints + Three.js 3D visualization
 
-    const elt = (sel) => document.querySelector(sel);
+      const apiBase = '/';
+        let camera, scene, renderer, robotGroup, mixer;
+        let isPlaying = false;
+        let currentPhase = 'idle';
+        let tiltValue = 0;
+        let distanceValue = 0;
+        let experimentCount = 0;
+        let maxExperiments = 64;
 
-    // === Kill Switch ===
-    const killStatus = elt('#kill-status');
-    const killBtn = elt('#kill-btn');
+        // Initialize Three.js scene
+        function initThreeJS() {
+          const canvas = document.getElementById('robot-canvas');
+          if (!canvas) return;
 
-    async function updateKillButton(engaged) {
-      if (engaged) {
-        killStatus.className = 'kill-badge error';
-        killStatus.textContent = 'KILL ENGAGED';
-        killBtn.textContent = 'Kill Engaged';
-        killBtn.disabled = true;
-      } else {
-        killStatus.className = 'kill-badge';
-        killStatus.textContent = 'SAFE';
-        killBtn.textContent = 'Kill Switch';
-        killBtn.disabled = false;
-      }
-    }
+          renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+          renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+          renderer.setPixelRatio(window.devicePixelRatio);
+          renderer.setClearColor(0x0a0e17, 1);
 
-    async function engageKill() {
-      try {
-        const r = await fetch(apiBase + 'api/kill', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reason: 'dashboard' })
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x0a0e17);
+
+          // Camera
+          camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+          camera.position.set(5, 5, 5);
+          camera.lookAt(0, 0, 0);
+
+          // Lights
+          const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+          scene.add(ambientLight);
+
+          const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+          directionalLight.position.set(5, 10, 7.5);
+          scene.add(directionalLight);
+
+          // Create K1 Quadruped robot model
+          createRobotModel();
+
+          // Handle resize
+          window.addEventListener('resize', () => {
+            if (camera && renderer) {
+              camera.aspect = canvas.clientWidth / canvas.clientHeight;
+              camera.updateProjectionMatrix();
+              renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            }
+          });
+        }
+
+        // Create the K1 quadruped robot model
+        function createRobotModel() {
+          robotGroup = new THREE.Group();
+          scene.add(robotGroup);
+
+          // Define leg segments
+          const legWidth = 0.2;
+          const legHeight = 0.4;
+          const segmentCount = 3;
+
+          // Create 4 legs: FL (front-left), FR (front-right), RL (rear-left), RR (rear-right)
+          const legColors = {
+            FL: 0xff0000, // red
+            FR: 0x00ff00, // green
+            RL: 0x0000ff, // blue
+            RR: 0xffff00  // orange
+          };
+
+          // Leg base positions
+          const legPositions = {
+            FL: new THREE.Vector3(-0.5, 0, 0.5),
+            FR: new THREE.Vector3(0.5, 0, 0.5),
+            RL: new THREE.Vector3(-0.5, 0, -0.5),
+            RR: new THREE.Vector3(0.5, 0, -0.5)
+          };
+
+          // Leg segments data: [name, length, color]
+          const legSegments = {
+            FL: [['thigh', 0.3, segmentCount], ['calf', 0.3, segmentCount], ['foot', 0.2, segmentCount]],
+            FR: [['thigh', 0.3, segmentCount], ['calf', 0.3, segmentCount], ['foot', 0.2, segmentCount]],
+            RL: [['thigh', 0.3, segmentCount], ['calf', 0.3, segmentCount], ['foot', 0.2, segmentCount]],
+            RR: [['thigh', 0.3, segmentCount], ['calf', 0.3, segmentCount], ['foot', 0.2, segmentCount]]
+          };
+
+          // Create legs
+          const legObjNames = ['FL', 'FR', 'RL', 'RR'];
+
+          objNames.forEach(name => {
+            const pos = legPositions[name];
+            const color = legColors[name];
+
+            // leg group
+            const legGroup = new THREE.Group();
+            legGroup.position.copy(pos);
+            robotGroup.add(legGroup);
+
+            // Create leg segments cylinders
+            const segments = legSegments[name];
+            let currentPos = new THREE.Vector3(0, 0, 0);
+
+            segments[1].forEach((seg, i) => {
+              const geom = new THREE.CylinderGeometry(legWidth * 0.5, legWidth * 0.5, seg * 0.8, 8);
+              const mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.9 });
+              const mesh = new THREE.Mesh(geom, mat);
+
+              // Position each segment
+              const segmentY = i === 0 ? seg * 0.4 : segments[1][i-1] * 0.4 + segments[1][i-2] * 0.4;
+              mesh.position.set(0, currentPos.y + seg * 0.4, 0);
+              legGroup.add(mesh);
+              currentPos.y += seg * 0.6;
+            });
+          });
+
+          // Body body
+          const bodyGeom = new THREE.BoxGeometry(1, 0.5, 0.5);
+          const bodyMat = new THREE.MeshBasicMaterial({ color: 0x444444, transparent: true, opacity: 0.8 });
+          const body = new THREE.Mesh(bodyGeom, bodyMat);
+          body.position.set(0, 0.5, 0);
+          robotGroup.add(body);
+
+          // Initial camera position
+          camera.position.set(5, 5, 5);
+        }
+
+        // Animate robot based on current phase and metrics
+        function animateRobot(phase, tilt, distance) {
+          if (!robotGroup || !mixer) return;
+
+          // Update mixer based on phase
+          if (isPlaying && mixer) {
+            mixer.update(0.016);
+          }
+
+          // Tilt effect: rotate body based on tilt
+          if (robotGroup) {
+            robotGroup.rotation.z = (tilt / 90) * 0.3; // tilt around Z axis
+            robotGroup.rotation.x = -(tilt / 90) * 0.2; // tilt around X axis
+          }
+
+          // Distance: move camera slightly
+          if (camera) {
+            camera.position.z = 5 + (distance / 2.0) * 1.5;
+            camera.lookAt(0, 0, 0);
+          }
+        }
+
+        // Start animation loop
+        function animate() {
+          requestAnimationFrame(animate);
+
+          if (renderer && scene) {
+            renderer.render(scene, camera);
+          }
+        }
+
+        // ==== API & SSE Integration ====
+
+        const elt = (sel) => document.querySelector(sel);
+
+        // === Kill Switch ===
+        const killStatus = elt('#kill-status');
+        const killBtn = elt('#kill-btn');
+
+        async function updateKillButton(engaged) {
+          if (engaged) {
+            killStatus.className = 'kill-badge error';
+            killStatus.textContent = 'KILL ENGAGED';
+            killBtn.textContent = 'Kill Engaged';
+            killBtn.disabled = true;
+          } else {
+            killStatus.className = 'kill-badge';
+            killStatus.textContent = 'SAFE';
+            killBtn.textContent = 'Kill Switch';
+            killBtn.disabled = false;
+          }
+        }
+
+        async function engageKill() {
+          try {
+            const r = await fetch(apiBase + 'api/kill', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ reason: 'dashboard' })
+            });
+            const data = await r.json();
+            updateKillButton(data.engaged || false);
+            showEvent('KILL ENGAGED via Dashboard');
+          } catch (e) {
+            showEvent('Error engaging kill: ' + e.message);
+          }
+        }
+
+        async function resetKill() {
+          try {
+            const r = await fetch(apiBase + 'api/kill/reset', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ reason: 'reset test' })
+            });
+            const data = await r.json();
+            updateKillButton(data.engaged || false);
+            showEvent('KILL RESET via Dashboard');
+          } catch (e) {
+            showEvent('Error resetting kill: ' + e.message);
+          }
+        }
+
+        if (killBtn) {
+          killBtn.addEventListener('click', () => {
+            if (killStatus.textContent === 'KILL ENGAGED') {
+              resetKill();
+            } else {
+              engageKill();
+            }
+          });
+        }
+
+        // === Live Metrics (fetch + SSE) ===
+        async function fetchMetrics() {
+          try {
+            const r = await fetch(apiBase + 'api/metrics');
+            if (!r.ok) return;
+            const data = await r.json();
+
+            // Update tilt
+            tiltValue = data.tilt_deg || 0;
+            const tiltPct = tiltValue / 90 * 100;
+            elt('#tilt-value').textContent = `${tiltValue}°`;
+            elt('#tilt-progress .progress-bar').style.width = `${tiltPct}%`;
+            elt('#tilt-progress .progress-bar').className = 'progress-bar' + 
+              (tiltValue > 70 ? ' warning' : '') + (tiltValue > 85 ? ' error' : '');
+
+            // Update distance
+            distanceValue = data.distance_m || 0;
+            elt('#distance-value').textContent = `${distanceValue} m`;
+            const distPct = distanceValue / 2.0 * 100;
+            elt('#distance-progress .progress-bar').style.width = `${distPct}%`;
+
+            // Update experiments
+            experimentCount = data.experiments_used || 0;
+            maxExperiments = data.max_experiments || 64;
+            elt('#experiments-value').textContent = `${experimentCount} / ${maxExperiments}`;
+            elt('#experiments-progress .progress-bar').style.width = `${experimentCount / maxExperiments * 100}%`;
+
+            // Update status
+            elt('#status-value').textContent = data.status || 'Idle';
+
+            // Update 3D robot visualization
+            animateRobot(data.phase || 'idle', tiltValue, distanceValue);
+
+            // Kill switch from metrics
+            if (data.kill_engaged !== undefined) {
+              updateKillButton(data.kill_engaged);
+            }
+          } catch (e) {
+            // console.error('Fetch metrics error:', e);
+          }
+        }
+
+        // === SSE Event Stream ===
+        let sseEventSource = null;
+
+        function startSSE() {
+          const sseContainer = elt('#sse-container');
+
+          // Close existing connection
+          if (sseEventSource) {
+            sseEventSource.close();
+          }
+
+          // Open new SSE connection
+          try {
+            sseEventSource = new EventSource(apiBase + 'api/events');
+
+            sseContainer.classList.remove('disconnected');
+            sseContainer.classList.add('connected');
+
+            sseEventSource.onmessage = (event) => {
+              const line = document.createElement('div');
+              line.className = 'sse-line';
+              line.textContent = `${new Date().toLocaleTimeString()} — ${event.data}`;
+              sseContainer.appendChild(line);
+              sseContainer.scrollTop = sseContainer.scrollHeight;
+            };
+
+            sseEventSource.onerror = (e) => {
+              sseContainer.classList.remove('connected');
+              sseContainer.classList.add('disconnected');
+              showEvent('SSE stream disconnected');
+              setTimeout(startSSE, 3000);
+            };
+
+            sseEventSource.onopen = () => {
+              showEvent('SSE stream opened');
+            };
+          } catch (e) {
+            showEvent('SSE connection error: ' + e.message);
+            setTimeout(startSSE, 3000);
+          }
+        }
+
+        // === Trap Pack Summary ===
+        function loadTrapPackSummary() {
+          // Already hardcoded in HTML
+        }
+
+        // === Utility: Show Event ===
+        function showEvent(msg) {
+          const now = new Date().toLocaleTimeString();
+          const eventDiv = document.createElement('div');
+          eventDiv.className = 'sse-line';
+          eventDiv.style.color = '#00d4aa';
+          eventDiv.style.marginTop = '8px';
+          eventDiv.innerHTML = `${now} — <span style="color: #e4e6eb;">${msg}</span>`;
+          elt('#sse-container').appendChild(eventDiv);
+          elt('#sse-container').scrollTop = elt('#sse-container').scrollHeight;
+        }
+
+        // === Initialize on Load ===
+        document.addEventListener('DOMContentLoaded', () => {
+          // Initialize Three.js
+          initThreeJS();
+
+          // Start animation loop
+          animate();
+
+          // Initial metrics fetch
+          fetchMetrics();
+
+          // Periodic metrics refresh (every 3 seconds)
+          setInterval(fetchMetrics, 3000);
+
+          // Start SSE stream
+          startSSE();
+
+          // Kill button accessibility
+          killBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              killBtn.click();
+            }
+          });
+
+          // Start button
+          startBtn.addEventListener('click', () => {
+            showEvent('Starting autopilot run');
+          });
         });
-        const data = await r.json();
-        updateKillButton(data.engaged || false);
-        showEvent('KILL ENGAGED via Dashboard');
-      } catch (e) {
-        showEvent('Error engaging kill: ' + e.message);
-      }
-    }
-
-    async function resetKill() {
-      try {
-        const r = await fetch(apiBase + 'api/kill/reset', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reason: 'reset test' })
-        });
-        const data = await r.json();
-        updateKillButton(data.engaged || false);
-        showEvent('KILL RESET via Dashboard');
-      } catch (e) {
-        showEvent('Error resetting kill: ' + e.message);
-      }
-    }
-
-    if (killBtn) {
-      killBtn.addEventListener('click', () => {
-        if (killStatus.textContent === 'KILL ENGAGED') {
-          resetKill();
-        } else {
-          engageKill();
-        }
-      });
-    }
-
-    // === Live Metrics (fetch + SSE) ===
-    async function fetchMetrics() {
-      try {
-        const r = await fetch(apiBase + 'api/metrics');
-        if (!r.ok) return;
-        const data = await r.json();
-        
-        // Update tilt
-        const tiltPct = (data.tilt_deg || 0) / 90 * 100;
-        elt('#tilt-value').textContent = `${(data.tilt_deg || 0)}°`;
-        elt('#tilt-progress .progress-bar').style.width = `${tiltPct}%`;
-        elt('#tilt-progress .progress-bar').className = 'progress-bar' + 
-          (data.tilt_deg > 70 ? ' warning' : '') + (data.tilt_deg > 85 ? ' error' : '');
-        
-        // Update distance
-        const distPct = (data.distance_m || 0) / 2.0 * 100;
-        elt('#distance-value').textContent = `${data.distance_m || 0} m`;
-        elt('#distance-progress .progress-bar').style.width = `${distPct}%`;
-        
-        // Update experiments
-        const expUsed = data.experiments_used || 0;
-        const expMax = data.max_experiments || 64;
-        elt('#experiments-value').textContent = `${expUsed} / ${expMax}`;
-        elt('#experiments-progress .progress-bar').style.width = `${expUsed / expMax * 100}%`;
-        
-        // Update status
-        elt('#status-value').textContent = data.status || 'Idle';
-        
-        // Kill switch from metrics
-        if (data.kill_engaged !== undefined) {
-          updateKillButton(data.kill_engaged);
-        }
-      } catch (e) {
-        // console.error('Fetch metrics error:', e);
-      }
-    }
-
-    // === SSE Event Stream ===
-    let sseEventSource = null;
-
-    function startSSE() {
-      const sseContainer = elt('#sse-container');
-      
-      // Close existing connection
-      if (sseEventSource) {
-        sseEventSource.close();
-      }
-      
-      // Open new SSE connection
-      try {
-        sseEventSource = new EventSource(apiBase + 'api/events');
-        
-        sseContainer.classList.remove('disconnected');
-        sseContainer.classList.add('connected');
-        
-        sseEventSource.onmessage = (event) => {
-          const line = document.createElement('div');
-          line.className = 'sse-line';
-          line.textContent = `${new Date().toLocaleTimeString()} — ${event.data}`;
-          sseContainer.appendChild(line);
-          sseContainer.scrollTop = sseContainer.scrollHeight;
-        };
-        
-        sseEventSource.onerror = (e) => {
-          sseContainer.classList.remove('connected');
-          sseContainer.classList.add('disconnected');
-          showEvent('SSE stream disconnected');
-          setTimeout(startSSE, 3000); // auto-reconnect
-        };
-        
-        sseEventSource.onopen = () => {
-          showEvent('SSE stream opened');
-        };
-      } catch (e) {
-        showEvent('SSE connection error: ' + e.message);
-        setTimeout(startSSE, 3000);
-      }
-    }
-
-    // === Trap Pack Summary ===
-    function loadTrapPackSummary() {
-      // Already hardcoded in HTML, but could fetch from API
-    }
-
-    // === Utility: Show Event ===
-    function showEvent(msg) {
-      const now = new Date().toLocaleTimeString();
-      const eventDiv = document.createElement('div');
-      eventDiv.className = 'sse-line';
-      eventDiv.style.color = '#00d4aa';
-      eventDiv.style.marginTop = '8px';
-      eventDiv.innerHTML = `${now} — <span style="color: #e4e6eb;">${msg}</span>`;
-      elt('#sse-container').appendChild(eventDiv);
-      elt('#sse-container').scrollTop = elt('#sse-container').scrollHeight;
-    }
-
-    // === Initialize on Load ===
-    document.addEventListener('DOMContentLoaded', () => {
-      // Initial metrics fetch
-      fetchMetrics();
-      
-      // Periodic metrics refresh (every 3 seconds)
-      setInterval(fetchMetrics, 3000);
-      
-      // Start SSE stream
-      startSSE();
-      
-      // Kill button accessibility
-      killBtn.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          killBtn.click();
-        }
-      });
-    });
-  </script>
-</body>
+    </script>
+  </body>
 </html>

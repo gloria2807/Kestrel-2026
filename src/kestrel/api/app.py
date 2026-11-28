@@ -12,6 +12,7 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from .. import __version__, config
@@ -62,6 +63,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+templates = Jinja2Templates(directory=str(config.REPO_ROOT / "kestrel" / "templates"))
 
 
 class StartRun(BaseModel):
@@ -276,3 +279,15 @@ if _DIST.is_dir():
         if candidate.is_file() and str(candidate).startswith(str(_DIST.resolve())):
             return FileResponse(candidate)
         return FileResponse(_DIST / "index.html")
+
+# ---------------------------------------------------------------- Python templates
+_templates_dir = config.REPO_ROOT / "kestrel" / "templates"
+if _templates_dir.is_dir():
+    @app.get("/python-template")
+    def python_template() -> FileResponse:
+        return FileResponse(str(_templates_dir / "index.html"))
+
+    @app.get("/api/health")
+    def health() -> dict:
+        from ..safety import kill_state
+        return {"ok": True, "version": __version__, "kill_engaged": kill_state().get("engaged", False)}
