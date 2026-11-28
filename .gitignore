@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+node_modules/
+frontend/dist/
+experiments/*.sqlite3*
+experiments/KILL_SWITCH
+policies/candidates/
+traces/*
+!traces/sample/
+reports/*
+!reports/sample/
+inbox/
+data/
