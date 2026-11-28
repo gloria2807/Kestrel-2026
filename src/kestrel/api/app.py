@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .. import __version__, config
-from ..agent.manager import RunConflict, manager
+from ..agent.manager import RunConflict, RunManager, manager
 from ..agent.sentinel import Sentinel
 from ..intake.parser import parse_report
 from ..safety import RunConfig, kill_state, profile_config
@@ -103,6 +103,31 @@ def system() -> dict:
             "enabled": sentinel is not None,
             "profile": sentinel.profile if sentinel else None,
         },
+    }
+
+
+@app.get("/api/metrics")
+def metrics() -> dict:
+    """Current system metrics from the latest run."""
+    run = one("SELECT * FROM runs ORDER BY created_at DESC LIMIT 1")
+    if not run:
+        return {"status": "no_run", "phase": "none", "experiments_used": 0, "max_experiments": 0,
+                "tilt_deg": 0.0, "distance_m": 0.0, "status": "idle"}
+    run_id = run["id"]
+    # Get the latest experiment metrics
+    exp = one(
+        "SELECT metrics_json FROM experiments WHERE run_id=? ORDER BY idx DESC LIMIT 1",
+        (run_id,),
+    )
+    base_metrics = json.loads(exp["metrics_json"] or "{}") if exp else {}
+    return {
+        "status": run["status"],
+        "phase": run["stage"],
+        "experiments_used": run.get("experiments_used", 0),
+        "max_experiments": run.get("max_experiments", 0),
+        "tilt_deg": base_metrics.get("max_tilt_deg", 0.0),
+        "distance_m": base_metrics.get("distance_m", 0.0),
+        "status": "idle" if run["status"] in ("completed", "killed", "stopped") else "running",
     }
 
 
