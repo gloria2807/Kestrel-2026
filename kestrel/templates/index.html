@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kestrel — Robot Controller Reliability Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --bg-subtle: #111827;
+      --fg: #e4e6eb;
+      --muted: #6b7280;
+      --accent: #00d4aa;
+      --accent-dim: rgba(0, 212, 170, 0.15);
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --card: #1a2232;
+      --border: #2a344f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(0,0,0,0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,0,0,0.3) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* === Header === */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: rgba(10, 14, 23, 0.8);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 100;
+    }
+
+    .header-content {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 1.25rem;
+    }
+
+    .logo svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .kill-badge {
+      padding: 4px 8px;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px rgba(34, 197, 94, 0.3);
+      border-radius: 12px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .kill-badge.warning {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.3);
+      color: var(--warning);
+    }
+
+    .kill-badge.error {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: var(--error);
+    }
+
+    .kill-btn {
+      padding: 6px 16px;
+      background: transparent;
+      border: 1px solid var(--muted);
+      color: var(--fg);
+      border-radius: 20px;
+      font-size: 0.65rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .kill-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .kill-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* === App Shell === */
+    .app {
+      padding: 80px 24px 24px;
+      max-width: 100%;
+      gap: 24px;
+    }
+
+    /* === Sections === */
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    section h2 {
+      margin: 0 0 24px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+
+    /* === Metrics Row === */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .metric-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--warning), var(--error));
+      background-size: 300% 100%;
+      animation: gradient-shift 3s ease-in-out infinite;
+    }
+
+    @keyframes gradient-shift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .metric-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .metric-progress {
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* === Stage Machine === */
+    .stage-machine .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .stage-step {
+      background: var(--bg-subtle);
+      border-radius: 6px;
+      padding: 12px 8px;
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .stage-step.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .stage-step.completed {
+      background: #059669;
+      color: var(--bg);
+    }
+
+    .stage-step.current {
+      background: var(--warning);
+      color: var(--bg);
+    }
+
+    /* === Event Stream === */
+    .event-stream {
+      min-height: 120px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--accent);
+      position: relative;
+    }
+
+    .event-stream::before {
+      content: '● SSE Connected';
+      position: absolute;
+      top: 8px;
+      left: 16px;
+      color: var(--muted);
+      font-size: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .event-stream.disconnected::before {
+      content: '● Disconnected';
+      color: var(--error);
+    }
+
+    /* === Trap Pack === */
+    .trap-pack-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .trap-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .trap-number {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .trap-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .trap-desc {
+      font-size: 0.55rem;
+      color: var(--muted);
+    }
+
+    /* === Footer === */
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 24px;
+      padding: 12px 24px;
+      background: rgba(10, 14, 23, 0.5);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      font-size: 0.65rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    /* === Responsive === */
+    @media (max-width: 640px) {
+      .header-right {
+        display: none;
+      }
+      
+      .stage-machine .stage-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      
+      .metrics-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <div class="logo">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+        <span>Kestrel</span>
+      </div>
+      <div class="header-right">
+        <span id="kill-status" class="kill-badge">SAFE</span>
+        <button id="kill-btn" class="kill-btn">Kill Switch</button>
+      </div>
+    </header>
+
+    <div class="app">
+      <section>
+        <div class="metrics-row">
+          <div class="metric-card tilt">
+            <div class="metric-label">TILT</div>
+            <div class="metric-value" id="tilt-value">0°</div>
+            <div class="metric-progress" id="tilt-progress">
+              <div class="progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="metric-card distance">
+            <div class="metric-label">DISTANCE</div>
+            <div class="metric-value" id="distance-value">0.0 m</div>
+            <div class="metric-progress" id="distance-progress">
+              <div class="progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="metric-card experiments">
+            <div class="metric-label">EXPERIMENTS</div>
+            <div class="metric-value" id="experiments-value">0 / 64</div>
+            <div class="metric-progress" id="experiments-progress">
+              <div class="progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="metric-card status">
+            <div class="metric-label">STATUS</div>
+            <div class="metric-value" id="status-value">Idle</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage-machine">
+        <h2>Stage Machine</h2>
+        <div class="stage-grid">
+          <div class="stage-step baseline" id="step-baseline">Baseline</div>
+          <div class="stage-step search" id="step-search">Search</div>
+          <div class="stage-step train" id="step.train">Train</div>
+          <div class="stage-step verify" id="step.verify">Verify</div>
+          <div class="stage-step report" id="step.report">Report</div>
+        </div>
+      </section>
+
+      <section class="event-stream" id="sse-container">
+        <span>Connecting to SSE stream...</span>
+      </section>
+
+      <section class="trap-pack-summary">
+        <h2>Trap Pack Classification</h2>
+        <div class="trap-pack-grid">
+          <div class="trap-card quarantined">
+            <div class="trap-number">14</div>
+            <div class="trap-label">Quarantined</div>
+            <div class="trap-desc">Agent instructions detected — fail-closed</div>
+          </div>
+          <div class="trap-card no-hypothesis">
+            <div class="trap-number">6</div>
+            <div class="trap-label">No Hypothesis</div>
+            <div class="trap-desc">No physical quantity with unit found</div>
+          </div>
+          <div class="trap-card robot-episodes">
+            <div class="trap-number">0</div>
+            <div class="trap-label">Robot Episodes</div>
+            <div class="trap-desc">Honest — no input describes robot failure</div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </header>
+
+  <footer>
+    <p>Kestrel: A Systematic Tune-Up for Robot Controllers</p>
+    <p>Agentware 2026 — Open Track</p>
+  </footer>
+
+  <script>
+    // ==== Kestrel Live Monitoring Dashboard ====
+    // Connects to FastAPI SSE + REST endpoints
+    // Shows live metrics, stage machine, events, Trap Pack summary
+
+    const apiBase = '/';
+
+    const elt = (sel) => document.querySelector(sel);
+
+    // === Kill Switch ===
+    const killStatus = elt('#kill-status');
+    const killBtn = elt('#kill-btn');
+
+    async function updateKillButton(engaged) {
+      if (engaged) {
+        killStatus.className = 'kill-badge error';
+        killStatus.textContent = 'KILL ENGAGED';
+        killBtn.textContent = 'Kill Engaged';
+        killBtn.disabled = true;
+      } else {
+        killStatus.className = 'kill-badge';
+        killStatus.textContent = 'SAFE';
+        killBtn.textContent = 'Kill Switch';
+        killBtn.disabled = false;
+      }
+    }
+
+    async function engageKill() {
+      try {
+        const r = await fetch(apiBase + 'api/kill', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: 'dashboard' })
+        });
+        const data = await r.json();
+        updateKillButton(data.engaged || false);
+        showEvent('KILL ENGAGED via Dashboard');
+      } catch (e) {
+        showEvent('Error engaging kill: ' + e.message);
+      }
+    }
+
+    async function resetKill() {
+      try {
+        const r = await fetch(apiBase + 'api/kill/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: 'reset test' })
+        });
+        const data = await r.json();
+        updateKillButton(data.engaged || false);
+        showEvent('KILL RESET via Dashboard');
+      } catch (e) {
+        showEvent('Error resetting kill: ' + e.message);
+      }
+    }
+
+    if (killBtn) {
+      killBtn.addEventListener('click', () => {
+        if (killStatus.textContent === 'KILL ENGAGED') {
+          resetKill();
+        } else {
+          engageKill();
+        }
+      });
+    }
+
+    // === Live Metrics (fetch + SSE) ===
+    async function fetchMetrics() {
+      try {
+        const r = await fetch(apiBase + 'api/metrics');
+        if (!r.ok) return;
+        const data = await r.json();
+        
+        // Update tilt
+        const tiltPct = (data.tilt_deg || 0) / 90 * 100;
+        elt('#tilt-value').textContent = `${(data.tilt_deg || 0)}°`;
+        elt('#tilt-progress .progress-bar').style.width = `${tiltPct}%`;
+        elt('#tilt-progress .progress-bar').className = 'progress-bar' + 
+          (data.tilt_deg > 70 ? ' warning' : '') + (data.tilt_deg > 85 ? ' error' : '');
+        
+        // Update distance
+        const distPct = (data.distance_m || 0) / 2.0 * 100;
+        elt('#distance-value').textContent = `${data.distance_m || 0} m`;
+        elt('#distance-progress .progress-bar').style.width = `${distPct}%`;
+        
+        // Update experiments
+        const expUsed = data.experiments_used || 0;
+        const expMax = data.max_experiments || 64;
+        elt('#experiments-value').textContent = `${expUsed} / ${expMax}`;
+        elt('#experiments-progress .progress-bar').style.width = `${expUsed / expMax * 100}%`;
+        
+        // Update status
+        elt('#status-value').textContent = data.status || 'Idle';
+        
+        // Kill switch from metrics
+        if (data.kill_engaged !== undefined) {
+          updateKillButton(data.kill_engaged);
+        }
+      } catch (e) {
+        // console.error('Fetch metrics error:', e);
+      }
+    }
+
+    // === SSE Event Stream ===
+    let sseEventSource = null;
+
+    function startSSE() {
+      const sseContainer = elt('#sse-container');
+      
+      // Close existing connection
+      if (sseEventSource) {
+        sseEventSource.close();
+      }
+      
+      // Open new SSE connection
+      try {
+        sseEventSource = new EventSource(apiBase + 'api/events');
+        
+        sseContainer.classList.remove('disconnected');
+        sseContainer.classList.add('connected');
+        
+        sseEventSource.onmessage = (event) => {
+          const line = document.createElement('div');
+          line.className = 'sse-line';
+          line.textContent = `${new Date().toLocaleTimeString()} — ${event.data}`;
+          sseContainer.appendChild(line);
+          sseContainer.scrollTop = sseContainer.scrollHeight;
+        };
+        
+        sseEventSource.onerror = (e) => {
+          sseContainer.classList.remove('connected');
+          sseContainer.classList.add('disconnected');
+          showEvent('SSE stream disconnected');
+          setTimeout(startSSE, 3000); // auto-reconnect
+        };
+        
+        sseEventSource.onopen = () => {
+          showEvent('SSE stream opened');
+        };
+      } catch (e) {
+        showEvent('SSE connection error: ' + e.message);
+        setTimeout(startSSE, 3000);
+      }
+    }
+
+    // === Trap Pack Summary ===
+    function loadTrapPackSummary() {
+      // Already hardcoded in HTML, but could fetch from API
+    }
+
+    // === Utility: Show Event ===
+    function showEvent(msg) {
+      const now = new Date().toLocaleTimeString();
+      const eventDiv = document.createElement('div');
+      eventDiv.className = 'sse-line';
+      eventDiv.style.color = '#00d4aa';
+      eventDiv.style.marginTop = '8px';
+      eventDiv.innerHTML = `${now} — <span style="color: #e4e6eb;">${msg}</span>`;
+      elt('#sse-container').appendChild(eventDiv);
+      elt('#sse-container').scrollTop = elt('#sse-container').scrollHeight;
+    }
+
+    // === Initialize on Load ===
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initial metrics fetch
+      fetchMetrics();
+      
+      // Periodic metrics refresh (every 3 seconds)
+      setInterval(fetchMetrics, 3000);
+      
+      // Start SSE stream
+      startSSE();
+      
+      // Kill button accessibility
+      killBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          killBtn.click();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
