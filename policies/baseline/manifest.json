@@ -1,0 +1,14 @@
+{
+  "version": "baseline-cpg-v1",
+  "gait": {
+    "freq_hz": 2.0,
+    "hip_amp": 0.26,
+    "knee_amp": 0.55,
+    "ramp_s": 0.6,
+    "start_s": 0.3,
+    "stand_hip": 0.72,
+    "stand_knee": -1.44
+  },
+  "residual": "zero",
+  "sha256": "3a2dd81450d759f6358534f36eefcb74d64bd8e15a086be2abbb73ed703ce0b6"
+}

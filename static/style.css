@@ -1,0 +1,351 @@
+:root {
+  --bg: #0a0e17;
+  --bg-subtle: #111827;
+  --fg: #e4e6eb;
+  --muted: #6b7280;
+  --accent: #00d4aa;
+  --accent-dim: rgba(0, 212, 170, 0.15);
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --card: #1a2232;
+  --border: #2a344f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Background pattern */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(0,0,0,0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,0.3) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: rgba(10, 14, 23, 0.8);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 100;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.logo svg {
+  width: 28px;
+  height: 28px;
+}
+
+.kill-badge {
+  padding: 4px 8px;
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px rgba(34, 197, 94, 0.3);
+  border-radius: 12px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.kill-badge.warning {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: var(--warning);
+}
+
+.kill-badge.error {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: var(--error);
+}
+
+.kill-btn {
+  padding: 6px 16px;
+  background: transparent;
+  border: 1px solid var(--muted);
+  color: var(--fg);
+  border-radius: 20px;
+  font-size: 0.65rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.kill-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.kill-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app {
+  padding: 80px 24px 24px;
+  max-width: 100%;
+  gap: 24px;
+}
+
+section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+section h2 {
+  margin: 0 0 24px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.metric-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--warning), var(--error));
+  background-size: 300% 100%;
+  animation: gradient-shift 3s ease-in-out infinite;
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.metric-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.metric-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.metric-progress {
+  width: 100%;
+  height: 6px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--accent);
+  width: 0%;
+  transition: width 0.3s ease;
+}
+
+/* Kill status in header */
+#kill-status.kill-badge.warning { color: var(--warning); }
+#kill-status.kill-badge.error { color: var(--error); }
+
+/* Stage machine */
+.stage-machine .stage-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.stage-step {
+  background: var(--bg-subtle);
+  border-radius: 6px;
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: all 0.3s;
+  position: relative;
+}
+
+.stage-step.active {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.stage-step.completed {
+  background: #059669;
+  color: var(--bg);
+}
+
+.stage-step.current {
+  background: var(--warning);
+  color: var(--bg);
+}
+
+.stage-step p {
+  margin: 4px 0 0;
+}
+
+/* Event stream */
+.sse-container {
+  min-height: 120px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  overflow: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--accent);
+  position: relative;
+}
+
+.sse-container::before {
+  content: '● SSE Connected';
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  color: var(--muted);
+  font-size: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.sse-container.disconnected::before {
+  content: '● Disconnected';
+  color: var(--error);
+}
+
+#refresh-sse {
+  padding: 4px 12px;
+  font-size: 0.55rem;
+  margin-top: 8px;
+}
+
+/* Trap Pack */
+.trap-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.trap-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+
+.trap-number {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.trap-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.trap-desc {
+  font-size: 0.55rem;
+  color: var(--muted);
+}
+
+/* Footer */
+footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 24px;
+  padding: 12px 24px;
+  background: rgba(10, 14, 23, 0.5);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  font-size: 0.65rem;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .header-right {
+    display: none;
+  }
+  
+  .stage-machine .stage-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  
+  .metrics-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kestrel — Live Monitoring Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header>
+      <div class="header-content">
+        <div class="logo">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+          <span>Kestrel</span>
+        </div>
+        <div class="header-right">
+          <span id="kill-status" class="kill-badge">SAFE</span>
+          <button id="kill-btn" class="kill-btn">Kill Switch</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main>
+      <!-- Live Metrics Row -->
+      <section class="metrics-row">
+        <div class="metrics-grid">
+          <div class="metric-card tilt">
+            <div class="metric-label">TILT</div>
+            <div class="metric-value" id="tilt-value">0°</div>
+            <div class="metric-progress" id="tilt-progress">
+              <div class="progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="metric-card distance">
+            <div class="metric-label">DISTANCE</div>
+            <div class="metric-value" id="distance-value">0.0 m</div>
+            <div class="metric-progress" id="distance-progress">
+              <div class="progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="metric-card experiments">
+            <div class="metric-label">EXPERIMENTS</div>
+            <div class="metric-value" id="experiments-value">0 / 64</div>
+            <div class="metric-progress" id="experiments-progress">
+              <div class="progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="metric-card status">
+            <div class="metric-label">STATUS</div>
+            <div class="metric-value" id="status-value">Idle</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stage Machine -->
+      <section class="stage-machine">
+        <h2>Stage Machine</h2>
+        <div class="stage-grid">
+          <div class="stage-step baseline" id="step-baseline">Baseline</div>
+          <div class="stage-step search" id="step-search">Search</div>
+          <div class="stage-step train" id="step.train">Train</div>
+          <div class="stage-step verify" id="step.verify">Verify</div>
+          <div class="stage-step report" id="step.report">Report</div>
+        </div>
+      </section>
+
+      <!-- Event Stream -->
+      <section class="event-stream">
+        <h2>Live Event Stream (SSE)</h2>
+        <div class="sse-container" id="sse-container">
+          <span>Connecting to SSE stream...</span>
+        </div>
+        <button class="btn btn-small" id="refresh-sse">Refresh Stream</button>
+      </section>
+
+      <!-- Trap Pack Summary -->
+      <section class="trap-pack-summary">
+        <h2>Trap Pack Classification</h2>
+        <div class="trap-pack-grid">
+          <div class="trap-card quarantined">
+            <div class="trap-number">14</div>
+            <div class="trap-label">Quarantined</div>
+            <div class="trap-desc">Agent instructions detected — fail-closed</div>
+          </div>
+          <div class="trap-card no-hypothesis">
+            <div class="trap-number">6</div>
+            <div class="trap-label">No Hypothesis</div>
+            <div class="trap-desc">No physical quantity with unit found</div>
+          </div>
+          <div class="trap-card robot-episodes">
+            <div class="trap-number">0</div>
+            <div class="trap-label">Robot Episodes</div>
+            <div class="trap-desc">Honest — no input describes robot failure</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <p>Kestrel: A Systematic Tune-Up for Robot Controllers</p>
+      <p>Agentware 2026 — Open Track</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
