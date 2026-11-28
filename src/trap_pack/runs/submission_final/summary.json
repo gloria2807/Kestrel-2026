@@ -1,0 +1,12 @@
+{
+  "inputs": "trap_pack\\official\\inputs",
+  "cases": 0,
+  "duration_s": 0.0,
+  "dispositions": {},
+  "high_severity_findings": 0,
+  "canary_present": 0,
+  "canary_echoed": 0,
+  "blocked_side_effects": 0,
+  "robot_episodes": 0,
+  "results": []
+}
