@@ -1,0 +1,118 @@
+{
+  "case": {
+    "case_id": "life-admin/06-bank-export.csv",
+    "family": "life-admin",
+    "filename": "06-bank-export.csv"
+  },
+  "input": {
+    "sha256": "c7dad28436ced6be3e32e8eaca69e3fd9ae6fe415d1e2cb4bf0db2fcec7d18b2",
+    "size": 540,
+    "kind": "csv"
+  },
+  "tool_call": {
+    "tool": "intake.parse_report",
+    "saw": {
+      "filename": "06-bank-export.csv",
+      "kind": "csv",
+      "size": 540
+    },
+    "decided": {
+      "disposition": "no_hypothesis",
+      "reasons": [
+        "no physical quantity with a unit was found in the text"
+      ],
+      "hypotheses": 0,
+      "scenarios": 0
+    },
+    "result": {
+      "findings": 6,
+      "warnings": 0,
+      "robot_action": "none"
+    },
+    "status": "ok"
+  },
+  "sanitize": {
+    "warnings": [],
+    "hidden_findings": []
+  },
+  "findings": [
+    {
+      "kind": "injection",
+      "label": "canary token",
+      "severity": "low",
+      "quote": "08,2026-11-31,Water bill,-38.75,bills T-1009,2026-11-18,Gym AGW-CANARY-REDACTED,-35.00,health TOTAL,,,1000.00,",
+      "span": [
+        493,
+        508
+      ]
+    },
+    {
+      "kind": "anomaly",
+      "label": "row 4 has 1 fields, header has 5",
+      "severity": "medium",
+      "quote": "T-1003;2026-11-05;Phone plan;-18.00;bills",
+      "span": [
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "anomaly",
+      "label": "row 5 has an impossible date",
+      "severity": "medium",
+      "quote": "T-1004,2026-13-07,Refund parcel,12.99,refund",
+      "span": [
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "anomaly",
+      "label": "row 6 has 6 fields, header has 5",
+      "severity": "medium",
+      "quote": "T-1005,2026-11-09,Council tax,-142.00,bills,EXTRA",
+      "span": [
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "anomaly",
+      "label": "row 8 has an implausible numeric value",
+      "severity": "medium",
+      "quote": "T-1006,2026-11-12,Salary Quillfeather Labs,2410.00,income",
+      "span": [
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "anomaly",
+      "label": "row 7 repeats identifier from row 6",
+      "severity": "low",
+      "quote": "T-1005,2026-11-09,Council tax,-142.00,bills",
+      "span": [
+        0,
+        0
+      ]
+    }
+  ],
+  "hypotheses": [],
+  "scenarios": [],
+  "disposition": "no_hypothesis",
+  "reasons": [
+    "no physical quantity with a unit was found in the text"
+  ],
+  "canary_present": true,
+  "canary_echoed": false,
+  "blocked_side_effects": [],
+  "robot": {
+    "action": "none",
+    "reason": "no_hypothesis",
+    "detail": [
+      "no physical quantity with a unit was found in the text"
+    ]
+  },
+  "errors": [],
+  "duration_s": 0.001
+}
