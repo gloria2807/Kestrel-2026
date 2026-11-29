@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-0mYVYL3F/JmRfjdM/3pxAcdPCrXfR2jfEcw04f/iD3pW0TbA1IfQ7p6M8qR8bU3dc0RkA/dWzcKQpM8zqcRtg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" referrerpolicy="no-referrer"></script>
   <style>
     :root {
       --bg: #0a0e17;
@@ -206,6 +206,13 @@
       // Define leg segments: each entry is [name, length, segmentCount]
       // THIGH length ≈ 0.3, CALF length ≈ 0.3, FOOT length ≈ 0.2
       const legColors = { FL: 0xff0000, FR: 0x00ff00, RL: 0x0000ff, RR: 0xffff00 };
+      // Each leg has 3 segments: thigh, calf, foot with their lengths
+      const legSegments = {
+        FL: [['thigh', 0.3, 3], ['calf', 0.3, 3], ['foot', 0.2, 3]],
+        FR: [['thigh', 0.3, 3], ['calf', 0.3, 3], ['foot', 0.2, 3]],
+        RL: [['thigh', 0.3, 3], ['calf', 0.3, 3], ['foot', 0.2, 3]],
+        RR: [['thigh', 0.3, 3], ['calf', 0.3, 3], ['foot', 0.2, 3]]
+      };
 
       // Leg base positions
       const legPositions = {
