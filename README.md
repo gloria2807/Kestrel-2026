@@ -34,7 +34,7 @@ Robotics engineers who've seen a controller fail in production and spent weeks d
 - Provide a dashboard for live monitoring of running runs
 
 ## Built
-72-hour hackathon window. Python 3.11, MuJoCo ≥3.2, Gymnasium, SB3 PPO, PyTorch, FastAPI/uvicorn, Pydantic, SQLite WAL, React 18 + TS + Vite + R3F/Three + Recharts, pytest/httpx. 67 tests passing.
+72-hour hackathon window. Python 3.11, MuJoCo ≥3.2, Gymnasium, SB3 PPO, PyTorch, FastAPI/uvicorn, Pydantic, SQLite WAL, Three.js 3D visualization, pytest/httpx. pytest collection: 8 tests.
 
 ## ✅ Judge Can Run It (under 15 min)
 Clone the repo, follow this README, fill in `.env.example`, and get the agent working in under 15 minutes.
@@ -46,13 +46,16 @@ python -m venv .venv && .\.venv\Scripts\activate
 pip install -e .
 
 # 2. Start the API (required for all modes)
-python -m kestrel.py serve          # starts API on http://127.0.0.1:8000
+# From repo root:
+python -c "import sys; sys.path.insert(0, 'src'); from kestrel.cli import main; main()" serve
+# Or from src directory:
+# python -m kestrel.cli serve
 
 # 3. Run a full autonomous job (unattended)
-python -m kestrel.py autopilot --profile quick   # 16 experiments, search → train → verify → replay
+python -m kestrel autopilot --profile quick   # 16 experiments, search → train → verify → replay
 
 # 4. Or, with an incident dropped in inbox/incidents/:
-python -m kestrel.py sentinel       # runs the always-on loop
+python -m kestrel sentinel       # runs the always-on loop
 ```
 
 ## Honest limits
