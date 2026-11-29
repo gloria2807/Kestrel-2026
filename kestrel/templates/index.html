@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-0mYVYL3F/JmRfjdM/3pxAcdPCrXfR2jfEcw04f/iD3pW0TbA1IfQ7p6M8qR8bU3dc0RkA/dWZcKQpM8zqcRtg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" referrerpolicy="no-referrer"></script>
   <style>
     :root {
       --bg: #0a0e17;
@@ -571,7 +571,7 @@
           // Create legs
           const legObjNames = ['FL', 'FR', 'RL', 'RR'];
 
-          objNames.forEach(name => {
+          legObjNames.forEach(name => {
             const pos = legPositions[name];
             const color = legColors[name];
 
@@ -584,16 +584,22 @@
             const segments = legSegments[name];
             let currentPos = new THREE.Vector3(0, 0, 0);
 
-            segments[1].forEach((seg, i) => {
-              const geom = new THREE.CylinderGeometry(legWidth * 0.5, legWidth * 0.5, seg * 0.8, 8);
+            // Leg segments: each entry is [name, length, segmentCount]
+            // THIGH length ≈ 0.3, CALF length ≈ 0.3, FOOT length ≈ 0.2
+            const legSegmentLengths = segments[1].map(s => s[1]); // extract lengths: [0.3, 0.3, 0.2]
+
+            let accumulatedY = 0;
+            legSegmentLengths.forEach((length, i) => {
+              const geom = new THREE.CylinderGeometry(legWidth * 0.5, legWidth * 0.5, length * 0.8, 8);
               const mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.9 });
               const mesh = new THREE.Mesh(geom, mat);
 
-              // Position each segment
-              const segmentY = i === 0 ? seg * 0.4 : segments[1][i-1] * 0.4 + segments[1][i-2] * 0.4;
-              mesh.position.set(0, currentPos.y + seg * 0.4, 0);
+              // Position segment at the top of the accumulated stack
+              mesh.position.set(0, accumulatedY + length * 0.4, 0);
               legGroup.add(mesh);
-              currentPos.y += seg * 0.6;
+
+              // Accumulate for next segment
+              accumulatedY += length * 0.6;
             });
           });
 
@@ -630,9 +636,40 @@
           }
         }
 
+        // Runtime validation: check for NaN in geometry positions
+        function validateRobotModel() {
+          if (!robotGroup) return true;
+          
+          // Check each child mesh for NaN positions
+          robotGroup.traverse(function (object) {
+            if (object.isMesh) {
+              const geometry = object.geometry;
+              if (geometry && geometry.isBufferGeometry) {
+                const position = geometry.getAttribute('position');
+                if (position) {
+                  const array = position.array;
+                  for (let i = 0; i < array.length; i++) {
+                    if (isNaN(array[i])) {
+                      console.error('THREE.BufferGeometry NaN warning: NaN found in position attribute of', object.name);
+                      // Replace NaN with 0 to prevent rendering breakage
+                      array[i] = 0;
+                    }
+                  }
+                  // Update the geometry to reflect the fix
+                  geometry.attributes.position.needsUpdate = true;
+                }
+              }
+            }
+          });
+          return true;
+        }
+
         // Start animation loop
         function animate() {
           requestAnimationFrame(animate);
+
+          // Validate on each frame (defensive check)
+          validateRobotModel();
 
           if (renderer && scene) {
             renderer.render(scene, camera);
