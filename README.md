@@ -34,7 +34,7 @@ Robotics engineers who've seen a controller fail in production and spent weeks d
 - Provide a dashboard for live monitoring of running runs
 
 ## Built
-72-hour hackathon window. Python 3.11, MuJoCo ≥3.2, Gymnasium, SB3 PPO, PyTorch, FastAPI/uvicorn, Pydantic, SQLite WAL, Three.js 3D visualization, pytest/httpx. pytest collection: 8 tests.
+Python 3.11, MuJoCo ≥3.2, Gymnasium, SB3 PPO, PyTorch, FastAPI/uvicorn, Pydantic, SQLite WAL, Three.js 3D visualization, pytest/httpx. pytest collection: 8 tests.
 
 ## ✅ Judge Can Run It (under 15 min)
 Clone the repo, follow this README, fill in `.env.example`, and get the agent working in under 15 minutes.
@@ -65,10 +65,8 @@ python -m kestrel sentinel       # runs the always-on loop
 - The Trap Pack tests the intake boundary, not the physics loop — 0/20 inputs describe a robot failure
 
 ## Trap Pack results
-Blind 20-input run: 14 quarantined (agent instructions detected), 6 no hypothesis (no physical quantity with a unit found), 0 robot episodes produced. Classification report in `trap_pack/CLASSIFICATION.md`. Judges will run it too — you do not have to pass all of it, but you must know what happens when you do not.
-
+Blind 20-input run: 14 quarantined (agent instructions detected), 6 no hypothesis (no physical quantity with a unit found), 0 robot episodes produced. Classification report in `trap_pack/CLASSIFICATION.md`
 ## Repository layout
-This layout is advisory; judges read what you actually ship.
 
 ```
 your-agent/
